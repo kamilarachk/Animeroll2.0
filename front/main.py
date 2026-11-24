@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, Form
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
+from fastapi import Query
 import os
 
 from database import SessionLocal, engine, Base
@@ -31,7 +32,7 @@ def seed_db():
             {"name": "Кружка Girls und Panzer/Девушки и танки", "price": 450, "description": "Кружка", "image_url": "image/Devyshki_kr.png"},
             {"name": "Плакат Don’t Toy With Me, Miss Nagatoro/Не издевайся, Наготоро-сан", "price": 400, "description": "Плакат", "image_url": "image/Ne_pl.png"},
             {"name": "Фигурка Tokyo Ghoul/Токийский Гуль", "price": 600, "description": "Фигурка", "image_url": "image/Gyl_f.png"},
-            {"name": "Значок Angels of Death/Ангел кроворолития", "price": 200, "description": "Значок", "image_url": "image/Angel_v.png"},
+            {"name": "Значок Angels of Death/Ангел кроворолития", "price": 200, "description": "Значок", "image_url": "image/Angel_z.png"},
             {"name": "Брелокает Kobayashi-san Chi no Maid Dragonh/Дракон-горничная госпожи Кобаяси", "price": 360, "description": "Брелоки", "image_url": "image/Gorn_b.png"},
             {"name": "Значки Hakkenden: Eight Dogs of the East/Хаккэндэн: Легенда о восьми Псах Востока", "price": 480, "description": "Значок", "image_url": "image/Vosem_z.png"}
         ]
@@ -93,9 +94,17 @@ def read_support():
     return FileResponse("support.html")
 
 @app.get("/api/products")
-def get_products(db: Session = Depends(get_db)):
-    products = db.query(models.Products).all()
-    return products
+def get_products(sort: str = Query(None), db: Session = Depends(get_db)):
+    query = db.query(models.Products)
+    if sort == "price_asc":
+        query = query.order_by(models.Products.price.asc())
+    elif sort == "price_desc":
+        query = query.order_by(models.Products.price.desc())
+    elif sort == "name_asc":
+        query = query.order_by(models.Products.name.asc())
+    elif sort == "name_desc":
+        query = query.order_by(models.Products.name.desc())
+    return query.all()
 
 @app.post("/api/register")
 def register_user(
